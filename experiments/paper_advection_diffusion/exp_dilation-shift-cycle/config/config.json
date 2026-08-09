@@ -1,0 +1,5 @@
+{
+        "n_nodes": 100,
+        "diffusion_coefficient": 0.1,
+        "advection_coefficient": 0.1
+}

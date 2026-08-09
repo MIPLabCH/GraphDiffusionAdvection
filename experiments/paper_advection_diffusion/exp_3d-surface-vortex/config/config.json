@@ -1,0 +1,14 @@
+{
+    "surface_type": "inverted_parabola",
+    "grid_size": 20,
+    "parabola_scale": 2.0,
+    "curve_scale": 1,
+    "vortex_radius": 7,
+    "max_distance": 2.5,
+    "upsample_factor": 1,
+    "upsample_smooth_s": 0.05,
+    "harmonic_idx": 5,
+    "harmonic_type": "angular",
+    "azim": 82,
+    "elev": 60
+}

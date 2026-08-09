@@ -1,0 +1,13 @@
+{
+    "zone": "SE",
+    "day": "2018",
+    "param": "hu",
+    "start_date": "2018-01-01T01:00:00",
+    "end_date": "2018-12-31T01:00:00",
+    "parameters_wind_choice": {
+        "wind_window_size": "2000-01-10T00:00:00"
+    },
+    "mult_mode": false,
+    "lbd": 0.6,
+    "plot_colored": true
+}

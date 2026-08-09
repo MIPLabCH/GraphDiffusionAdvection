@@ -1,0 +1,22 @@
+{
+    "zone": "SE",
+    "day": "2018",
+    "param": "hu",
+    "start_date": "2018-01-01T01:00:00",
+    "end_date": "2018-03-27T01:00:00",
+    "parameters_wind_choice": {
+        "wind_window_size": "2000-01-02T00:00:00"
+    },
+    "order": 8,
+    "prediction_params": {
+        "interleave": 70,
+        "temporal_window_size": 15,
+        "spatial_window_size": 0.4
+    },
+    "optimization_params": {
+        "lr": 0.1,
+        "n_epochs": 700
+    },
+    "mult_mode": true,
+    "rerun_experiments": false
+}
