@@ -1,5 +1,7 @@
 # Experiment: Advection-Diffusion on Real Geographical Temperature Data
 
+Produces **Fig. 5**, supplementary **S.16**, and the temperature row of supplementary **Table I**.
+
 ## Sub-experiments
 
 | Sub-experiment | Description |

@@ -1,0 +1,19 @@
+# Dependencies for reproducing the figures of
+# "Graph Diffusion-Advection Operator for Directed Graph Signal Processing".
+#
+#   pip install -r requirements.txt
+#
+# GyRAPH is the implementation the experiments call. It is installed from its
+# repository, not from PyPI: the PyPI releases predate the exponential heat and
+# transport kernels and the explicit vortex edge weights that the published
+# figures depend on, and an older one silently produces different figures.
+GyRAPH @ git+https://github.com/miki998/GyRAPH.git@v1.1.0
+
+# Map backdrop for the three Cote d'Azur experiments (exp_temperature_graph,
+# exp_temperature_analysis, exp_graph_filter). Not a GyRAPH dependency, so it
+# has to be asked for separately. Omit it if you only run the synthetic
+# experiments, which produce Figs. 1 to 3.
+cartopy>=0.21.0
+
+# numpy, scipy, matplotlib, networkx, pandas, seaborn, torch and tqdm are all
+# pulled in by GyRAPH and are therefore not pinned again here.

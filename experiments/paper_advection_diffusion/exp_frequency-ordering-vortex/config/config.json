@@ -1,4 +1,12 @@
 {
         "length": 50,
-        "radius": 10
+        "radius": 10,
+        "dominance_method": "spectrum",
+        "dominance_bounds": [
+                "spectrum",
+                "operator",
+                "operator_z",
+                "directionality",
+                "edge_count"
+        ]
 }

@@ -650,7 +650,7 @@ class Temperature:
         ax.set_xlabel("Longitude")
         ax.set_ylabel("Latitude")
         # ax.set_title("Flow Field of Directed Graph")
-        ax.legend(loc="lower right")
+        ax.legend(loc="lower right", fontsize=12)
 
         if not self.verbose:
             plt.close()

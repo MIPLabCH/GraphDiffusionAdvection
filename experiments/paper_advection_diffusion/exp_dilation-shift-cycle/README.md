@@ -1,5 +1,7 @@
 # Experiment: Advection-Diffusion Cycle Graph
 
+Produces **Fig. 1** of the paper.
+
 ## Sub-experiments
 
 | Sub-experiment | Description |

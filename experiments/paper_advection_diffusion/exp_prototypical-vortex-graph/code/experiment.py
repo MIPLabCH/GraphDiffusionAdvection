@@ -16,6 +16,29 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 EXPERIMENT_DIR = os.path.dirname(SCRIPT_DIR)
 RESULTS_DIR = os.path.join(EXPERIMENT_DIR, "results")
 
+# One colour per kind of thing, so both figures stay consistent.
+INK = "#2B2B2B"  # nodes carrying the vortex
+PALE = "#DCDCDC"  # nodes outside it
+GRID = "#D7D7D7"  # undirected grid edges
+WRAP = "#7FA6C9"  # periodic (wrap-around) neighbours
+FLOW = "#C2453F"  # directed vortex edges and flow arrows
+REGION_FILL, REGION_EDGE = "#FBF3F2", "#C9A7A4"  # the disc the vortex lives in
+
+FIGURE_STYLE = {
+    "font.family": "serif",
+    "mathtext.fontset": "cm",
+    "font.size": 8,
+    "legend.fontsize": 7,
+}
+
+# Both figures use the same canvas and the same margin around the grid, and
+# they are saved without the usual crop-to-content. The two files therefore
+# come out at exactly the same number of pixels, and the grid is drawn at the
+# same scale in both, so a pair of \includegraphics with the same width lines
+# up in LaTeX.
+FIGURE_SIZE = (3.9, 3.9)
+FIGURE_MARGIN = 1.5
+
 
 def run(
     save_results: bool = True, verbose: bool = True, recompute: bool = False
@@ -86,6 +109,7 @@ def run(
             results_dir=RESULTS_DIR,
             logger=logger,
             dpi=300,
+            bbox_inches=None,  # keep the canvas, so both files match in size
         )
 
         results_file = os.path.join(RESULTS_DIR, "experiment_results.json")
@@ -182,78 +206,260 @@ class Experiments:
                 edge[0], edge[1], weight=1
             )  # Add a weight and direction attribute
 
-    def run_experiment1(self):
-        # Import necessary libraries
-        import matplotlib.pyplot as plt
+    # ──────────────────────────────────────────────────────────────────
+    # Pieces shared by the two figures
+    # ──────────────────────────────────────────────────────────────────
+    def vortex_edges(self):
+        """
+        The directed vortex edges that are short enough to draw.
 
-        fig, ax = plt.subplots(1, figsize=(3, 3))
+        A handful of the edges built in `__init__` join nodes two steps
+        apart; drawn as arrows they would cut across their neighbours, so
+        they are left out of the pictures.
+        """
+        return [
+            (u, v)
+            for u, v in self.circle_edges
+            if np.linalg.norm(np.array(self.pos_torus[v]) - np.array(self.pos_torus[u]))
+            < 2
+        ]
 
-        # Aggregate one vector per node to avoid clutter
-        aggregated = {}
-        for u, v in self.circle_edges:
-            start = np.array(self.pos_torus[u])
-            end = np.array(self.pos_torus[v])
-            vec = end - start
-            if np.linalg.norm(vec) == 0:
-                continue
-            if u not in aggregated:
-                aggregated[u] = vec
-            else:
-                aggregated[u] += vec
-        # Draw a single vector per node (normalized for consistent length)
-        for u, vec in aggregated.items():
-            start = np.array(self.pos_torus[u])
-            norm = np.linalg.norm(vec)
-            if norm == 0:
-                continue
-            direction = vec / norm
+    def grid_edges(self):
+        """
+        The undirected grid edges, split into the ordinary ones and the
+        periodic ones.
 
-            end = start + direction
-            ax.annotate(
-                "",
-                xy=(end[0], end[1]),
-                xytext=(start[0], start[1]),
-                arrowprops=dict(
-                    arrowstyle="Simple,tail_width=0.3,head_width=1,head_length=1.2",
-                    facecolor="red",  # fill (body) stays red
-                    edgecolor="black",  # outline stays black
-                    linewidth=0.5,
-                    alpha=0.9,
-                    shrinkA=0,
-                    shrinkB=0,
-                ),
+        The grid wraps around, so a handful of its edges join a node on one
+        border to its partner on the opposite border. Drawn as straight
+        lines they would stretch right across the picture, so the two groups
+        are drawn differently.
+        """
+        ordinary, periodic = [], []
+        for u, v in self.G_torus.edges():
+            far = (
+                np.linalg.norm(
+                    np.array(self.pos_torus[u]) - np.array(self.pos_torus[v])
+                )
+                > 1.5
+            )
+            (periodic if far else ordinary).append((u, v))
+        return ordinary, periodic
+
+    def draw_grid(self, ax):
+        """
+        The undirected grid, in light grey.
+
+        `linestyle` is given explicitly on purpose: this project loads the
+        "ieee" plotting style, whose colour cycle also cycles the line style,
+        so a loop of plot calls would otherwise come out solid, dashed,
+        dotted, dash-dotted, solid, ... in turn.
+        """
+        ordinary, _ = self.grid_edges()
+        for u, v in ordinary:
+            p, q = self.pos_torus[u], self.pos_torus[v]
+            ax.plot(
+                [p[0], q[0]],
+                [p[1], q[1]],
+                color=GRID,
+                linewidth=0.9,
+                linestyle="-",
+                zorder=0,
+                solid_capstyle="round",
             )
 
-        # Scatter plot of nodes
-        coords = np.array(list(self.pos_torus.values()))
-        ax.scatter(
-            coords[:, 0],
-            coords[:, 1],
-            s=20,
-            color="white",
-            alpha=1,
-            edgecolors="black",
-            linewidth=1,
-            zorder=5,
+    def draw_periodic_neighbours(self, ax):
+        """
+        The wrap-around edges, shown where they belong.
+
+        Each border node gets a faint copy of the node it wraps to, one step
+        further out, joined by an ordinary edge. The grid visibly carries on
+        past the border and comes back round the other side. These edges are
+        undirected, so they carry no arrow head.
+        """
+        _, periodic = self.grid_edges()
+        for u, v in periodic:
+            for near, far in ((u, v), (v, u)):
+                p = np.array(self.pos_torus[near])
+                copy = p + np.sign(p - np.array(self.pos_torus[far]))
+                ax.plot(
+                    [p[0], copy[0]],
+                    [p[1], copy[1]],
+                    color=WRAP,
+                    linewidth=0.9,
+                    linestyle="-",
+                    alpha=0.75,
+                    zorder=0,
+                    solid_capstyle="round",
+                )
+                ax.scatter(
+                    copy[0],
+                    copy[1],
+                    s=13,
+                    facecolors="white",
+                    edgecolors=WRAP,
+                    linewidths=0.9,
+                    alpha=0.9,
+                    zorder=3,
+                )
+
+    def draw_vortex_region(self, ax):
+        """The disc the vortex edges were built inside."""
+        from matplotlib.patches import Circle
+
+        radius = self.config["radius"] + 0.35
+        ax.add_patch(
+            Circle((0, 0), radius, facecolor=REGION_FILL, edgecolor="none", zorder=-1)
+        )
+        ax.add_patch(
+            Circle(
+                (0, 0),
+                radius,
+                fill=False,
+                edgecolor=REGION_EDGE,
+                linestyle=(0, (5, 4)),
+                linewidth=0.9,
+                zorder=1,
+            )
         )
 
-        # # Draw undirected torus edges for context
-        # for u, v in self.G_torus.edges():
-        #     p1, p2 = np.array(self.pos_torus[u]), np.array(self.pos_torus[v])
-        #     ax.plot(
-        #         [p1[0], p2[0]],
-        #         [p1[1], p2[1]],
-        #         color="black",
-        #         alpha=0.1,
-        #         linewidth=1,
-        #         linestyle="solid",
-        #     )
+    def draw_nodes(self, ax, vortex_size=26, static_size=11, hollow=True):
+        """Nodes inside the vortex, picked out from the ones outside it."""
+        coords = np.array([self.pos_torus[n] for n in sorted(self.pos_torus)])
+        inside = np.array(
+            [
+                np.linalg.norm(self.pos_torus[n]) <= self.config["radius"]
+                for n in sorted(self.pos_torus)
+            ]
+        )
+        ax.scatter(
+            *coords[~inside].T, s=static_size, c=PALE, edgecolors="none", zorder=5
+        )
+        if hollow:
+            ax.scatter(
+                *coords[inside].T,
+                s=vortex_size,
+                c="white",
+                edgecolors=INK,
+                linewidths=1.1,
+                zorder=6,
+            )
+        else:
+            ax.scatter(
+                *coords[inside].T, s=vortex_size, c=INK, edgecolors="none", zorder=6
+            )
 
+    def square_axes(self, ax, pad=1.0):
+        """Equal aspect, no frame, a little room around the grid."""
+        coords = np.array(list(self.pos_torus.values()))
+        low, high = coords.min(), coords.max()
         ax.set_aspect("equal")
         ax.axis("off")
+        ax.set_xlim(low - pad, high + pad)
+        ax.set_ylim(low - pad, high + pad)
 
-        # ax.margins(0)
-        plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
+    # ──────────────────────────────────────────────────────────────────
+    # The figures
+    # ──────────────────────────────────────────────────────────────────
+    def run_experiment1(self):
+        """One flow vector per node, showing the vortex the edges describe."""
+        # Import necessary libraries
+        import matplotlib.pyplot as plt
+        from matplotlib.patches import Circle
+
+        # Add up the outgoing vortex edges at each node, then keep only the
+        # direction: every arrow is drawn the same length.
+        flow = {}
+        for u, v in self.vortex_edges():
+            step = np.array(self.pos_torus[v]) - np.array(self.pos_torus[u])
+            if np.linalg.norm(step) > 0:
+                flow[u] = flow.get(u, np.zeros(2)) + step
+        flow = {
+            u: s / np.linalg.norm(s) for u, s in flow.items() if np.linalg.norm(s) > 0
+        }
+
+        start = np.array([self.pos_torus[u] for u in flow])
+        direction = np.array([flow[u] for u in flow])
+
+        with plt.rc_context(FIGURE_STYLE):
+            fig, ax = plt.subplots(1, figsize=FIGURE_SIZE)
+
+            radius = self.config["radius"]
+            ax.add_patch(
+                Circle(
+                    (0, 0),
+                    radius + 0.35,
+                    fill=False,
+                    edgecolor="#BDBDBD",
+                    linestyle=(0, (5, 4)),
+                    linewidth=0.8,
+                    zorder=1,
+                )
+            )
+            self.draw_nodes(ax, vortex_size=17, static_size=9, hollow=False)
+            ax.quiver(
+                start[:, 0],
+                start[:, 1],
+                direction[:, 0],
+                direction[:, 1],
+                color=FLOW,
+                angles="xy",
+                scale_units="xy",
+                scale=1.3,
+                width=0.009,
+                headwidth=4.2,
+                headlength=5.0,
+                headaxislength=4.2,
+                zorder=4,
+            )
+
+            # ax.legend(
+            #     handles=[
+            #         Line2D(
+            #             [],
+            #             [],
+            #             marker="o",
+            #             ls="",
+            #             mfc=INK,
+            #             mec="none",
+            #             ms=4,
+            #             label="Vortex node",
+            #         ),
+            #         Line2D(
+            #             [],
+            #             [],
+            #             marker="o",
+            #             ls="",
+            #             color=PALE,
+            #             ms=3.2,
+            #             label="Static node",
+            #         ),
+            #         Line2D(
+            #             [],
+            #             [],
+            #             color=FLOW,
+            #             linewidth=1.6,
+            #             linestyle="-",
+            #             label="Flow direction",
+            #         ),
+            #         Line2D(
+            #             [],
+            #             [],
+            #             color="#BDBDBD",
+            #             linewidth=0.8,
+            #             linestyle=(0, (5, 4)),
+            #             label=rf"$r = {radius}$",
+            #         ),
+            #     ],
+            #     loc="upper center",
+            #     bbox_to_anchor=(0.5, 0.02),
+            #     ncol=2,
+            #     frameon=False,
+            #     handletextpad=0.5,
+            #     columnspacing=1.3,
+            #     labelspacing=0.45,
+            # )
+            self.square_axes(ax, pad=FIGURE_MARGIN)
+            fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
         if not self.verbose:
             plt.close()
@@ -262,65 +468,97 @@ class Experiments:
         return fig
 
     def run_experiment2(self):
-        import networkx as nx
+        """The graph itself: the grid, how it wraps, and the vortex on top."""
+        # Import necessary libraries
         import matplotlib.pyplot as plt
+        from matplotlib.patches import FancyArrowPatch
 
-        fig, ax = plt.subplots(1, figsize=(3, 3))
+        with plt.rc_context(FIGURE_STYLE):
+            fig, ax = plt.subplots(1, figsize=FIGURE_SIZE)
 
-        # Draw directed edges with arrows at the center of each edge
-        for edge in self.circle_edges:
-            start_pos = np.array(self.pos_torus[edge[0]])
-            end_pos = np.array(self.pos_torus[edge[1]])
-            direction = end_pos - start_pos
-            # Normalize direction for consistent arrow size
-            norm = np.linalg.norm(direction)
-            if norm >= 2:
-                continue
+            self.draw_grid(ax)
+            # self.draw_periodic_neighbours(ax)
+            self.draw_vortex_region(ax)
 
-            direction *= 0.9
-            end = start_pos + direction
-            ax.annotate(
-                "",
-                xy=(end[0], end[1]),
-                xytext=(start_pos[0], start_pos[1]),
-                arrowprops=dict(
-                    arrowstyle="Simple,tail_width=0.3,head_width=1,head_length=1.2",
-                    facecolor="red",  # fill (body) stays red
-                    edgecolor="black",  # outline stays black
-                    linewidth=0.5,
-                    alpha=0.9,
-                    # connectionstyle="arc3,rad=0.2",
-                    shrinkA=0,
-                    shrinkB=0,
-                ),
-            )
+            # The vortex edges. A slight curve tells the two directions of a
+            # pair apart and keeps the arrow head off the grey grid line.
+            for u, v in self.vortex_edges():
+                ax.add_patch(
+                    FancyArrowPatch(
+                        self.pos_torus[u],
+                        self.pos_torus[v],
+                        arrowstyle="-|>",
+                        mutation_scale=8,
+                        connectionstyle="arc3,rad=0.17",
+                        color=FLOW,
+                        linewidth=1.15,
+                        linestyle="-",
+                        alpha=0.92,
+                        shrinkA=4.5,
+                        shrinkB=4.5,
+                        zorder=4,
+                    )
+                )
+            self.draw_nodes(ax)
 
-        coords = np.array(list(self.pos_torus.values()))
-        ax.scatter(
-            coords[:, 0],
-            coords[:, 1],
-            s=20,
-            color="white",
-            alpha=1,
-            edgecolors="black",
-            linewidth=1,
-            zorder=5,
-        )
-
-        nx.draw_networkx_edges(
-            self.G_torus,
-            self.pos_torus,
-            edge_color="black",
-            alpha=0.2,
-            width=1.5,
-            ax=ax,
-        )
-
-        ax.set_aspect("equal")
-        ax.axis("off")
-
-        ax.margins(0)
-        plt.subplots_adjust(left=0, right=1, top=1, bottom=0)
+            # ax.text(
+            #     0.5, -0.075,
+            #     "Where a vortex edge coincides with a grid edge,\nthe two weights add.",
+            #     transform=ax.transAxes, ha="center", va="top", fontsize=6.8,
+            #     color="#444444", linespacing=1.45,
+            #     bbox=dict(boxstyle="round,pad=0.4", facecolor="#F6F6F8",
+            #               edgecolor="#CFCFD6", linewidth=0.7),
+            # )
+            # ax.legend(
+            #     handles=[
+            #         Line2D(
+            #             [],
+            #             [],
+            #             color=GRID,
+            #             linewidth=1.6,
+            #             linestyle="-",
+            #             label="Grid edge (undirected)",
+            #         ),
+            #         Line2D(
+            #             [],
+            #             [],
+            #             color=FLOW,
+            #             linewidth=1.6,
+            #             linestyle="-",
+            #             label="Vortex edge (directed)",
+            #         ),
+            #         Line2D(
+            #             [],
+            #             [],
+            #             color=WRAP,
+            #             linewidth=1.4,
+            #             linestyle="-",
+            #             marker="o",
+            #             ms=4,
+            #             mfc="white",
+            #             mec=WRAP,
+            #             label="Periodic neighbour (wraps around)",
+            #         ),
+            #         Line2D(
+            #             [],
+            #             [],
+            #             color=REGION_EDGE,
+            #             linewidth=0.9,
+            #             linestyle=(0, (5, 4)),
+            #             label=rf"Vortex region, $r = {self.config['radius']}$",
+            #         ),
+            #     ],
+            #     loc="upper center",
+            #     bbox_to_anchor=(0.5, -0.0),
+            #     ncol=2,
+            #     frameon=False,
+            #     handletextpad=0.6,
+            #     columnspacing=1.2,
+            #     labelspacing=0.5,
+            # )
+            # ax.set_title("Directed vortex on a periodic grid", fontsize=8.5, pad=6)
+            self.square_axes(ax, pad=FIGURE_MARGIN)
+            fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
 
         if not self.verbose:
             plt.close()

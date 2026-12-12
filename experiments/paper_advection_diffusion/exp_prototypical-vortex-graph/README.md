@@ -1,5 +1,7 @@
 # Experiment: Creating Prototypical Vortex Graph
 
+Produces **Fig. 2a** and **Fig. 2b** of the paper.
+
 ## Sub-experiments
 
 | Sub-experiment | Description |

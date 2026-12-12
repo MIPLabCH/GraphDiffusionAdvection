@@ -1,5 +1,7 @@
 # Experiment: Physical Kernel - Advection-Diffusion Filtering
 
+Produces **Fig. 3** and supplementary **S.8**.
+
 ## Sub-experiments
 
 | Sub-experiment | Description |

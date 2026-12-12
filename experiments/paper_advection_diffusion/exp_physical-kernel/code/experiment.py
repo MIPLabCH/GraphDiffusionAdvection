@@ -17,6 +17,23 @@ EXPERIMENT_DIR = os.path.dirname(SCRIPT_DIR)
 DATA_DIR = os.path.join(EXPERIMENT_DIR, "data")
 RESULTS_DIR = os.path.join(EXPERIMENT_DIR, "results")
 
+# Colours for the two quantities the transport kernel changes.
+TURN_COLOR, GAIN_COLOR = "#C2453F", "#4C72B0"
+
+KERNEL_STYLE = {
+    "font.family": "serif",
+    "mathtext.fontset": "cm",
+    "font.size": 7.5,
+    "axes.labelsize": 7.5,
+    "xtick.labelsize": 7,
+    "ytick.labelsize": 7,
+    "legend.fontsize": 6.5,
+    "axes.linewidth": 0.6,
+    "xtick.direction": "in",
+    "ytick.direction": "in",
+    "axes.titlesize": 8,
+}
+
 
 def run(
     save_results: bool = True, verbose: bool = True, recompute: bool = False
@@ -68,10 +85,12 @@ def run(
     experiment = Experiments(
         config=config, verbose=verbose, logger=logger, recompute=recompute
     )
-    fig1, fig1bis = experiment.run_experiment1()
+    # fig1, fig1bis = experiment.run_experiment1()
     fig2, fig2bis = experiment.run_experiment2()
     fig3, fig3bis = experiment.run_experiment3()
     # fig4 = experiment.run_experiment4()
+    fig5 = experiment.run_experiment5()
+    fig6 = experiment.run_experiment6()
 
     results = {
         "config": config,
@@ -82,14 +101,16 @@ def run(
         from experiments.logging_utils import save_figures
 
         save_figures(
-            figures=[fig1, fig1bis, fig2, fig2bis, fig3, fig3bis],
+            figures=[fig2, fig2bis, fig3, fig3bis, fig5, fig6],
             filenames=[
-                "vortex_transport_heat_signal.png",
-                "vortex_transport_heat_spectrum.png",
+                # "vortex_transport_heat_signal.png",
+                # "vortex_transport_heat_spectrum.png",
                 "vortex_transport_step_signal.png",
                 "vortex_transport_step_spectrum.png",
                 "vortex_diffusion_step_signal.png",
                 "vortex_diffusion_step_spectrum.png",
+                "transport_kernel_angular_response.png",
+                "process_norm_evolution.png",
             ],
             results_dir=RESULTS_DIR,
             logger=logger,
@@ -139,7 +160,8 @@ class Experiments:
         # Step 1: Create a cycle graph
         G, pos = create_torus_vortex_graph(length=self.length, radius=self.radius)
         self.graph = Graph(G=G, pos=pos)
-        self.graph.set_operator("advection_diffusion", normalize="left")
+        self.graph.set_operator("advection_diffusion")
+        # self.graph.set_operator("advection_diffusion", normalize="left")
 
         # Step 2: Define Transport and Heat Kernel and Signal
         self.hetr_kernel = SpectralFilter(self.graph)
@@ -168,7 +190,12 @@ class Experiments:
             ):  # In case the graph size changed
                 os.remove(os.path.join(DATA_DIR, "temporal_evolution.pkl"))
 
-        if not os.path.exists(os.path.join(DATA_DIR, "temporal_evolution.pkl")):
+        # `or self.recompute`: without it, asking for a recompute skips the
+        # branch above as well as this one, leaving the signals undefined.
+        if (
+            not os.path.exists(os.path.join(DATA_DIR, "temporal_evolution.pkl"))
+            or self.recompute
+        ):
             tkernel = self.graph.operator.transport_kernel(
                 config["advection_coefficient"]
             )
@@ -274,7 +301,12 @@ class Experiments:
             ):  # In case the graph size changed
                 os.remove(os.path.join(DATA_DIR, "temporal_evolution2.pkl"))
 
-        if not os.path.exists(os.path.join(DATA_DIR, "temporal_evolution2.pkl")):
+        # `or self.recompute`: without it, asking for a recompute skips the
+        # branch above as well as this one, leaving the signals undefined.
+        if (
+            not os.path.exists(os.path.join(DATA_DIR, "temporal_evolution2.pkl"))
+            or self.recompute
+        ):
             tkernel = self.graph2.operator.transport_kernel(
                 config["advection_coefficient"]
             )
@@ -395,7 +427,9 @@ class Experiments:
 
         # Plot 2: Transport Signal Evolution
         fig2, ax = plt.subplots(1, 4, figsize=(8, 2))
-        indices = [0, 120, 300, 600]
+
+        # indices = [0, 120, 240, 480]
+        indices = [0, 100, 200, 400]
         # derive colors from matplotlib 'Oranges' colormap
         cmap = plt.get_cmap("Oranges")
         colors = [cmap(v) for v in np.linspace(0.4, 0.95, 4)]
@@ -404,9 +438,9 @@ class Experiments:
         markers = [None, None, None, None]
         labels = [
             r"${\bf x}_0$",
-            r"${\bf x^{(2)}}$",
-            r"${\bf x^{(2)}}$",
-            r"${\bf x^{(2)}}$",
+            r"${\bf x^{\uparrow}}$",
+            r"${\bf x^{\uparrow}}$",
+            r"${\bf x^{\uparrow}}$",
         ]
 
         for k in range(4):
@@ -453,9 +487,7 @@ class Experiments:
                 markersize=4,
                 markeredgecolor="black",
                 markeredgewidth=0.5,
-                label=r"$\mathcal{S}^{\uparrow}$("
-                + labels[k]
-                + rf")$={smoothness[k]}$",
+                label=r"$\mathcal{S}_{\angle}$(" + labels[k] + rf")$={smoothness[k]}$",
             )
 
         # Add inset view
@@ -464,16 +496,16 @@ class Experiments:
         # --------------------------------------------------
         # User-defined zoom region
         # --------------------------------------------------
-        x1, x2 = 13.8, 15.2
-        y1, y2 = 0.326, 0.3345
+        x1, x2 = 17.8, 19.2
+        y1, y2 = 0.3345, 0.3355
 
         # --------------------------------------------------
         # User-defined inset placement
         # --------------------------------------------------
         inset_x = 0.5  # horizontal position in axes coordinates
-        inset_y = 0.15  # vertical position in axes coordinates
-        inset_width = 0.35
-        inset_height = 0.35
+        inset_y = 0.20  # vertical position in axes coordinates
+        inset_width = 0.33
+        inset_height = 0.28
 
         axins = ax.inset_axes(
             [inset_x, inset_y, inset_width, inset_height],
@@ -555,16 +587,16 @@ class Experiments:
 
         fig3, ax = plt.subplots(1, 4, figsize=(8, 2))
 
-        indices = [0, 100, 200, 300]
+        indices = [0, 100, 200, 400]
         # colors = ["black", "deeppink", "teal"]
         cmap = plt.get_cmap("GnBu")
         colors = [cmap(v) for v in np.linspace(0.4, 0.95, 4)]
 
         labels = [
             r"${\bf x}_0$",
-            r"${\bf x^{(1)}}$",
-            r"${\bf x^{(1)}}$",
-            r"${\bf x^{(1)}}$",
+            r"${\bf x^{\circ}}$",
+            r"${\bf x^{\circ}}$",
+            r"${\bf x^{\circ}}$",
         ]
         for k in range(4):
             ax[k].imshow(
@@ -600,7 +632,7 @@ class Experiments:
         for k in range(len(coefs)):
             ax.plot(
                 smooth_1d(coefs[k], 10)[:150],
-                label=r"$\mathcal{S}^{\circ}$(" + labels[k] + rf")$={smoothness[k]}$",
+                label=r"$\mathcal{S}_{|\cdot|}$(" + labels[k] + rf")$={smoothness[k]}$",
                 alpha=0.8,
                 linewidth=2,
                 # linestyle="solid",
@@ -649,6 +681,125 @@ class Experiments:
             labels=[f"Iteration {k*300}" for k in range(3)],
             smooth_sigma=0.6,
         )
+
+        return fig
+
+    def run_experiment5(self):
+        """
+        The phase the transport kernel gives to each graph frequency.
+
+        The kernel is K = 1 - i*alpha*Im(lambda). It leaves the real part of
+        every eigenvalue alone and moves only along the imaginary axis, so
+        what it does to a frequency is a phase shift, and nothing else. How
+        large that shift is depends only on the rotational part of the
+        frequency, Im(lambda).
+        """
+        # Import necessary libraries
+        import matplotlib.pyplot as plt
+
+        alpha = self.config["advection_coefficient"]
+        kernel = self.graph.operator.transport_kernel(alpha)
+
+        phase = np.abs(np.degrees(np.angle(kernel)))
+
+        with plt.rc_context(KERNEL_STYLE):
+            fig, ax = plt.subplots(1, figsize=(3.6, 2.6), constrained_layout=True)
+
+            ax.plot(
+                phase[self.graph.operator.angular_order],
+                color="gray",
+                lw=1,
+                ls="-",
+                zorder=2,
+                label=r"Phase response",
+            )
+
+            ax.axhline(0.0, color="black", lw=0.7, alpha=0.35, zorder=1)
+            ax.axvline(0.0, color="black", lw=0.7, alpha=0.35, zorder=1)
+
+            ax.set_xlabel(r"Frequency (Argument ordering)")
+            ax.set_ylabel("phase shift (degrees)")
+            ax.set_title(rf"Transport kernel with $\alpha={alpha}$")
+            ax.grid(alpha=0.3, ls=":", lw=0.5, color="0.7")
+            ax.set_axisbelow(True)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+            ax.legend(loc="upper right", frameon=False)
+
+        if not self.verbose:
+            plt.close()
+        plt.show()
+
+        return fig
+
+    def run_experiment6(self):
+        """
+        How the size of the signal changes as each process runs.
+
+        The two kernels pull in opposite directions. Diffusion is
+        K = 1 - alpha*Re(lambda), which is below one on every frequency with a
+        positive real part, so it drains the signal. Transport is
+        K = 1 - i*alpha*Im(lambda), which sits on the line Re K = 1 and so has
+        magnitude just above one, meaning it slowly feeds the signal instead.
+
+        Colours follow the spectrum figures: the oranges of the transport
+        panels and the blues of the diffusion ones.
+        """
+        # Import necessary libraries
+        import matplotlib.pyplot as plt
+
+        # The same two ramps the spectrum plots pick their colours from.
+        transport_colour = plt.get_cmap("Oranges")(0.95)
+        diffusion_colour = plt.get_cmap("GnBu")(0.95)
+
+        processes = [
+            ("Diffusion", self.iteratives_h, diffusion_colour, r"${\bf x}^{\circ}$"),
+            ("Transport", self.iteratives_t, transport_colour, r"${\bf x}^{\uparrow}$"),
+        ]
+
+        fig, ax = plt.subplots(1, figsize=(4, 2.5))
+
+        for name, iterates, colour, symbol in processes:
+            norms = np.array([np.linalg.norm(signal) for signal in iterates])
+            # `linestyle` is explicit: the "ieee" style this project loads
+            # cycles it on every plot call that leaves it out, which would
+            # make the second process dashed for no reason.
+            ax.plot(
+                norms / norms[0],  # against where each process started
+                linewidth=2,
+                linestyle="-",
+                color=colour,
+                alpha=0.8,
+                label=rf"{name}  ({symbol})",
+            )
+
+        ax.axhline(1.0, color="black", linewidth=0.8, linestyle="--", alpha=0.5)
+
+        ax.legend(prop={"size": 9, "family": "Helvetica"}, loc="center right")
+        ax.tick_params(axis="both", which="major", labelsize=self.fontsize)
+        ax.set_ylabel(
+            r"$\|{\bf x}_t\| \,/\, \|{\bf x}_0\|$",
+            fontsize=self.fontsize,
+            fontname="Helvetica",
+        )
+        ax.set_xlabel(r"$t$", fontsize=self.fontsize, fontname="Helvetica")
+        for ticklabel in ax.get_xticklabels() + ax.get_yticklabels():
+            ticklabel.set_fontname("Helvetica")
+        ax.grid(True, which="major", linestyle="solid", linewidth=0.5)
+        fig.tight_layout()
+
+        if self.logger is not None:
+            for name, iterates, _, _ in processes:
+                norms = np.array([np.linalg.norm(signal) for signal in iterates])
+                self.logger.info(
+                    f"  {name:10s} norm {norms[0]: .4f} -> {norms[-1]: .4f} "
+                    f"over {len(norms) - 1} steps  "
+                    f"({norms[-1] / norms[0]: .3f} of where it started)"
+                )
+
+        if not self.verbose:
+            plt.close()
+        plt.show()
 
         return fig
 

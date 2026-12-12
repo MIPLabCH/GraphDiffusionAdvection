@@ -2,6 +2,7 @@
         "zone": "SE",
         "day": "2018",
         "param": "hu",
-        "maximal_order": 10,
-        "approx_order": 10
+        "approx_order": 50,
+        "show_gqda": false,
+        "show_arma": true
 }
