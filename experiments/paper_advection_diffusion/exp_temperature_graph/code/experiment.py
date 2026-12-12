@@ -105,7 +105,7 @@ def run(
             )
 
             fig1, angles, mean_directions, weak_wind_mask = experiment.run_experiment1()
-            experiment.run_experiment2(
+            fig2 = experiment.run_experiment2(
                 angles, mean_directions=mean_directions, weak_wind_mask=weak_wind_mask
             )
 
@@ -115,7 +115,7 @@ def run(
         )
 
         fig1, angles, mean_directions, weak_wind_mask = experiment.run_experiment1()
-        experiment.run_experiment2(
+        fig2 = experiment.run_experiment2(
             angles, mean_directions=mean_directions, weak_wind_mask=weak_wind_mask
         )
 
@@ -128,8 +128,11 @@ def run(
         from experiments.logging_utils import save_figures
 
         save_figures(
-            figures=[fig1],
-            filenames=["advection-field-cotedazur.png"],
+            figures=[fig1, fig2],
+            filenames=[
+                "advection-field-cotedazur.png",
+                "temperature-graph-modulated.png",
+            ],
             results_dir=RESULTS_DIR,
             logger=logger,
             dpi=300,
@@ -188,13 +191,13 @@ class Experiments:
         # Create temperature graph based on wind directions
         self.logger.info("Creating temperature graph based on wind directions...")
         # fig3 = self.temperature_data.create_temperature_graph(angles)
-        G, pos = self.temperature_data.create_temperature_graph_modulated(
+        G, pos, fig2 = self.temperature_data.create_temperature_graph_modulated(
             angles, mean_directions, weak_wind_mask, lbd=self.config["lbd"]
         )
 
         self.temperature_data.check_graph_spectra(G=G, pos=pos)
 
-        return
+        return fig2
 
     def run_experiment3(self):
         from datetime import datetime
@@ -1017,7 +1020,7 @@ class Temperature:
         )
         save(out_file, infos)
 
-        return G_mod, pos_dict
+        return G_mod, pos_dict, fig
 
     def create_direction_graph(self, G_support, angles, weak_wind_mask):
         G_wind = deepcopy(G_support)

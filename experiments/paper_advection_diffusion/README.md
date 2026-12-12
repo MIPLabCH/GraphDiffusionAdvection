@@ -36,7 +36,7 @@ the experiments below. There is nothing else to run.
 | [exp_prototypical-vortex-graph](exp_prototypical-vortex-graph/README.md) | **Fig. 2a, 2b** — vortex field and vortex graph |
 | [exp_frequency-ordering-vortex](exp_frequency-ordering-vortex/README.md) | **Fig. 2c**, **S.1–S.7**, vortex row of **Table I** — frequency orderings |
 | [exp_physical-kernel](exp_physical-kernel/README.md) | **Fig. 3**, **S.8** — diffused and transported signals, phase response, energy |
-| [exp_temperature_graph](exp_temperature_graph/README.md) | **Fig. 4a, 4b**, **S.9** — wind field and temperature graph |
+| [exp_temperature_graph](exp_temperature_graph/README.md) | **Fig. 4a, 4b** — advection field and wind-modulated graph |
 | [exp_graph_filter](exp_graph_filter/README.md) | **Fig. 4c, 4d, 4e**, **S.10–S.15** — ideal filter approximation |
 | [exp_temperature_analysis](exp_temperature_analysis/README.md) | **Fig. 5**, **S.16**, temperature row of **Table I** — temperature regression |
 

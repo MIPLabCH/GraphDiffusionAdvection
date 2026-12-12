@@ -61,7 +61,7 @@ with the experiment itself, and a `results/` where its figures are written.
 | `exp_prototypical-vortex-graph` | Fig. 2a, 2b |
 | `exp_frequency-ordering-vortex` | Fig. 2c, S.1–S.7, Table I (vortex) |
 | `exp_physical-kernel` | Fig. 3, S.8 |
-| `exp_temperature_graph` | Fig. 4a, 4b, S.9 |
+| `exp_temperature_graph` | Fig. 4a, 4b |
 | `exp_graph_filter` | Fig. 4c, 4d, 4e, S.10–S.15 |
 | `exp_temperature_analysis` | Fig. 5, S.16, Table I (temperature) |
 

@@ -1,6 +1,11 @@
 # Experiment: Advection-Diffusion on Real Geographical Temperature Data
 
-Produces **Fig. 4a**, **Fig. 4b** and supplementary **S.9**.
+Produces **Fig. 4a**, the advection field over the Côte d'Azur stations
+(`advection-field-cotedazur.png`), and **Fig. 4b**, the wind-modulated
+temperature graph (`temperature-graph-modulated.png`).
+
+The graph is also saved as data, and is what `exp_graph_filter` and
+`exp_temperature_analysis` read. Run this experiment before either of them.
 
 ## Sub-experiments
 
